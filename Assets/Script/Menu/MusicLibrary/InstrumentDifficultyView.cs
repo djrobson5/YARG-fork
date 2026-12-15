@@ -65,6 +65,9 @@ namespace YARG.Menu.MusicLibrary
         private const float PERCENT_PADDING = 4f;
 
 
+        public static float GetDisplayWidth(bool showPercent) =>
+            !showPercent ? 70f : SettingsManager.Settings.ShowPercentDecimals.Value ? 150f : 130f;
+
         public void SetInfo(ViewType.ScoreInfo scoreInfo)
         {
             bool showDecimals = SettingsManager.Settings.ShowPercentDecimals.Value;
@@ -145,6 +148,21 @@ namespace YARG.Menu.MusicLibrary
             // Walks up to the outermost layout group, which is the row itself, so the star row
             // and the score text move over. Marking the parent alone would rebuild the same root
             LayoutRebuilder.MarkLayoutForRebuild(rect);
+        }
+
+        public void SetHeaderMode(bool headerMode, bool showPercent = true)
+        {
+            // Header FC badges only need the overlapping instrument/difficulty circles.
+            // Keep the backing object active because it also owns the difficulty icon.
+            showPercent &= !headerMode;
+            _difficultyIcon.transform.parent.GetComponent<Image>().enabled = showPercent;
+            _percentText.gameObject.SetActive(showPercent);
+
+            if (!showPercent)
+            {
+                var rect = GetComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(GetDisplayWidth(false), rect.sizeDelta.y);
+            }
         }
 
         private static Sprite GetSprite(string assetKey)
