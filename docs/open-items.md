@@ -14,6 +14,29 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
+**Upstream merge 2026-12-15, on `feature/upstream-2026-12-15`, NOT ready for `main`** (upstream `dev` at
+`0dd3f350`, YARG.Core `0ddc6667`; merge commit `8c3a427d`). Brings the Overshell (#1792), custom
+characters and instruments, Party Vocals multi-mic (#1756), a v5 `bindings.json`, the `SettingsFile`
+and `BackgroundVideoController` extractions, and a `PopupMenu` base class. Thirteen conflicts, listed
+in the merge commit. Gates green: Unity batchmode compile, dotnet glob check with macOS and Windows
+defines, 272 prefabs with no missing scripts, the auto-merged `Instrument Difficulty` and score card
+prefabs with no null references, the pill prefab's eight colours against the eight presets, both CRKD
+layouts resolving to `Gamepad`, ScoreSyncTests 130/130. **Blocker: SpPathTests 116/149.** The new
+YARG.Core changed sustain scoring, so `ScoreModel`/`SpScoreModel` no longer match the engine and the
+in-game Star Power path is inaccurate on this branch. What changed in the engine:
+`RebaseSustains` now pays each active sustain's segment out on the spot (ceil per sustain) instead of
+carrying raw points to the burst; `BaseEngine.UpdateMultiplier` calls it on every note hit, after the
+new multiplier is set; `ActivateStarPower` and the Star Power end call it before `IsStarPowerActive`
+flips, so a sustain straddling a window edge is split there; a sustain cut by a hit note is now paid
+(#506); and the half-bar activation time is predicted from the simulated meter (#507).
+`docs/sp-path-design.md` §1.4 ("committed once, at its burst") is therefore out of date. The model
+needs sustains as segments cut at note hits and window edges, and a window's value can no longer come
+from prefix sums of burst events alone. Not yet checked: whether a finished sustain can be rebased
+again between its burst and `TickEnd`. Not played in-game. **No downgrade path once it runs:** loading
+writes the v5 `bindings.json` back, which `main` and `.15` cannot read; pre-merge copies of both data
+folders are at `profiles.pre-upstream-2026-12-15.bak` and `settings.pre-upstream-2026-12-15.bak.json`
+under `dev` and `nightly`.
+
 **Upstream merge 2026-11-22, released in `.15`, verified in-game 2026-11-22** (merged to `main` from `feature/upstream-2026-11-22`) (upstream
 `dev` at `e6e28a76`, whose #1778 is the only commit dated after nightly b4380 was published; YARG.Core `1541466f`, "The Profile Rework
 (#456)"). 220 upstream commits, almost all the Profiles Rework: controller configs become
