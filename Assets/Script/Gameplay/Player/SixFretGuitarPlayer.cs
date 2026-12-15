@@ -9,6 +9,7 @@ using YARG.Core.Engine.Guitar.Engines;
 using YARG.Core.Input;
 using YARG.Core.Logging;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.SustainFix;
 using YARG.Gameplay.Visuals;
 using YARG.Helpers.Extensions;
 using YARG.Themes;
@@ -97,7 +98,7 @@ namespace YARG.Gameplay.Player
         protected override GuitarEngine BuildEngine(GuitarEngineParameters parameters)
             => SingleWhammyParameters.IsEnabled(parameters)
                 ? new SingleWhammySixFretGuitarEngine(NoteTrack, SyncTrack, parameters, Player.Profile.IsBot)
-                : new YargSixFretGuitarEngine(NoteTrack, SyncTrack, parameters, Player.Profile.IsBot);
+                : new SustainFixSixFretGuitarEngine(NoteTrack, SyncTrack, parameters, Player.Profile.IsBot);
 
         // --- End CreateEngine() hooks ---
 

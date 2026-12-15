@@ -30,6 +30,7 @@ using YARG.Scores;
 using YARG.Song;
 using YARG.Playlists;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.SustainFix;
 using YARG.Helpers;
 using YARG.Helpers.Extensions;
 using YARG.Core.Engine;
@@ -413,8 +414,11 @@ namespace YARG.Menu.ScoreScreen
             // reproduce single whammy, and it runs the band together (shared Star Power, band
             // bonus), so one single-whammy player makes the whole replay unverifiable. See
             // docs/sp-path-design.md, "Single whammy".
-            bool singleWhammy = data.Frames.Any(frame =>
-                SingleWhammyParameters.IsEnabled(frame.EngineParameters));
+            // The same goes for the fork's sustain fix (Gameplay/SustainFix), which every guitar
+            // and keys player runs: the stock engines pay finished sustains twice.
+            bool forkEngines = data.Frames.Any(frame =>
+                SingleWhammyParameters.IsEnabled(frame.EngineParameters) ||
+                SustainFix.AppliesTo(frame.EngineParameters));
 
             for (int i = 0; i < results.Length; i++)
             {
@@ -428,9 +432,9 @@ namespace YARG.Menu.ScoreScreen
                     item5: analysisResult.StatLog);
 #endif
 
-                if (singleWhammy)
+                if (forkEngines)
                 {
-                    YargLogger.LogFormatInfo("({0}, {1}/{2}) Not verified: single whammy is on in this replay",
+                    YargLogger.LogFormatInfo("({0}, {1}/{2}) Not verified: this replay ran the fork's engines (sustain fix or single whammy)",
                         data.Frames[i].Profile.Name, data.Frames[i].Profile.CurrentInstrument,
                         data.Frames[i].Profile.CurrentDifficulty);
                     continue;

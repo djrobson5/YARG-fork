@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using YARG.Core;
 using YARG.Core.Engine.Guitar.Engines;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.SpPathTests;
 
@@ -17,14 +18,14 @@ public class GoldenScoreTests
     /// <c>YargFiveFretGuitarEngine.cs:30</c>) on Expert 5-fret guitar, default preset
     /// (MaxMultiplier 4), stepped at 1/120 s.
     /// </summary>
-    public const int DrawnToTheFlameGuitarGreedyBotScore = 376_558;
+    public const int DrawnToTheFlameGuitarGreedyBotScore = 376_686;
 
     [Test]
     public void StockBot_OnDrawnToTheFlame_ScoresTheGoldenTotal()
     {
         var chart = ChartFixtures.LoadChart();
         var notes = ChartFixtures.GuitarNotes(chart);
-        var engine = new YargFiveFretGuitarEngine(notes, chart.SyncTrack, ChartFixtures.GuitarParams(),
+        var engine = new SustainFixFiveFretGuitarEngine(notes, chart.SyncTrack, ChartFixtures.GuitarParams(),
             isBot: true);
 
         BotRunner.RunToEnd(engine, notes);

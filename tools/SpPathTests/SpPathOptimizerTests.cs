@@ -7,6 +7,7 @@ using YARG.Core.Chart;
 using YARG.Core.Engine.Guitar;
 using YARG.Core.Engine.Guitar.Engines;
 using YARG.Gameplay.SpPath;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.SpPathTests;
 
@@ -22,16 +23,16 @@ namespace YARG.SpPathTests;
 public class SpPathOptimizerTests
 {
     /// <summary>
-    /// The optimizer's result on Expert guitar, default preset. Greedy scores 376,558 and a run
+    /// The optimizer's result on Expert guitar, default preset. Greedy scores 376,686 and a run
     /// with no Star Power at all scores 317,774.
     /// </summary>
-    public const int DrawnToTheFlameGuitarOptimalScore = 392_750;
+    public const int DrawnToTheFlameGuitarOptimalScore = 392_862;
 
     /// <summary>Same on Expert bass (MaxMultiplier 6, no solo on this chart's bass).</summary>
-    public const int DrawnToTheFlameBassOptimalScore = 484_979;
+    public const int DrawnToTheFlameBassOptimalScore = 485_063;
 
     /// <summary>The stock greedy bot on Expert bass, for the "must not lose" comparison.</summary>
-    public const int DrawnToTheFlameBassGreedyBotScore = 465_083;
+    public const int DrawnToTheFlameBassGreedyBotScore = 465_287;
 
     internal sealed record Fixture(
         bool IsBass, InstrumentDifficulty<GuitarNote> Notes, SyncTrack Sync,
@@ -117,7 +118,10 @@ public class SpPathOptimizerTests
             Assert.That(modelledEnd, Is.EqualTo(w.EndMeasureTick),
                 "The window walk disagrees with the engine on where Star Power ended.");
 
-            extra += f.Sp.PointsIn(w.ActivationMeasureTick, w.EndMeasureTick);
+            // Doubled by tick, plus the sustains the window's two edges cut: an activation on a
+            // bare frame tick lands inside whatever sustain is being held.
+            extra += f.Sp.PointsInTicks(w.ActivationTick, w.EndTick) +
+                f.Model.SustainWindowAdjustment(w.ActivationTick, w.EndTick);
         }
 
         int projected = f.Model.ProjectPerfectScore() + (int) extra;
@@ -280,7 +284,7 @@ public class SpPathOptimizerTests
     /// </summary>
     internal static List<int> GreedyActivationNotes(Fixture f, out int totalScore)
     {
-        var engine = new YargFiveFretGuitarEngine(f.Notes, f.Sync,
+        var engine = new SustainFixFiveFretGuitarEngine(f.Notes, f.Sync,
             ChartFixtures.GuitarParams(f.IsBass), isBot: true);
 
         var activationTicks = new List<uint>();

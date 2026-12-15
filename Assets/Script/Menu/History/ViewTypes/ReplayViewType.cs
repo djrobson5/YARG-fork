@@ -9,6 +9,7 @@ using YARG.Core.Replays;
 using YARG.Core.Replays.Analyzer;
 using YARG.Core.Song;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.SustainFix;
 using YARG.Helpers;
 using YARG.Localization;
 using YARG.Menu.Persistent;
@@ -190,16 +191,19 @@ namespace YARG.Menu.History
             // The analyzer runs YARG.Core's stock engines, which cannot reproduce single whammy,
             // and runs the band together, so one single-whammy player makes the whole replay
             // unverifiable. See docs/sp-path-design.md, "Single whammy".
-            bool singleWhammy = data.Frames.Any(frame =>
-                SingleWhammyParameters.IsEnabled(frame.EngineParameters));
+            // The same goes for the fork's sustain fix (Gameplay/SustainFix), which every guitar
+            // and keys player runs: the stock engines pay finished sustains twice.
+            bool forkEngines = data.Frames.Any(frame =>
+                SingleWhammyParameters.IsEnabled(frame.EngineParameters) ||
+                SustainFix.AppliesTo(frame.EngineParameters));
             for (int i = 0; i < results.Length; i++)
             {
                 var analysisResult = results[i];
 
                 var profile = data.Frames[i].Profile;
-                if (singleWhammy)
+                if (forkEngines)
                 {
-                    YargLogger.LogFormatInfo("({0}, {1}/{2}) NOT VERIFIABLE: single whammy is on in this replay",
+                    YargLogger.LogFormatInfo("({0}, {1}/{2}) NOT VERIFIABLE: this replay ran the fork's engines (sustain fix or single whammy)",
                         profile.Name, profile.CurrentInstrument, profile.CurrentDifficulty);
                 }
                 else if (analysisResult.Passed)
@@ -259,9 +263,12 @@ namespace YARG.Menu.History
             // single whammy, and runs the band together, so if anyone played with it every card
             // shows the stats recorded during play and the replay is not checked. See
             // docs/sp-path-design.md, "Single whammy".
-            bool singleWhammy = data.Frames.Any(frame =>
-                SingleWhammyParameters.IsEnabled(frame.EngineParameters));
-            bool replayConsistent = singleWhammy || results.All(r => r.Passed);
+            // The same goes for the fork's sustain fix (Gameplay/SustainFix), which every guitar
+            // and keys player runs: the stock engines pay finished sustains twice.
+            bool forkEngines = data.Frames.Any(frame =>
+                SingleWhammyParameters.IsEnabled(frame.EngineParameters) ||
+                SustainFix.AppliesTo(frame.EngineParameters));
+            bool replayConsistent = forkEngines || results.All(r => r.Passed);
             if (!replayConsistent)
             {
                 YargLogger.LogInfo("Replay did not pass verification!");
@@ -294,7 +301,7 @@ namespace YARG.Menu.History
                     // This compares ids, so imported replays should never be the high score.
                     IsHighScore = isHighScore,
                     Player = replayPlayer,
-                    Stats = singleWhammy ? data.Frames[i].Stats : playerResult.ResultStats,
+                    Stats = forkEngines ? data.Frames[i].Stats : playerResult.ResultStats,
                     IsReplay = playerEntry.IsReplayPlayer
                 };
             }

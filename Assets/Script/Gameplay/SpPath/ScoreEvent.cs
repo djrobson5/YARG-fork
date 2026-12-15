@@ -11,16 +11,19 @@ namespace YARG.Gameplay.SpPath
     /// multiplier that was current at that instant.
     /// </summary>
     /// <remarks>
-    /// The engine commits points in exactly two places for 5-fret guitar:
+    /// The engine commits points in three places for 5-fret guitar (YARG.Core 0ddc6667 on):
     /// <list type="bullet">
-    /// <item><c>GuitarEngine.AddScore(GuitarNote)</c> (<c>Guitar/GuitarEngine.cs:335-340</c>) —
-    /// the note itself, at <c>note.Tick</c>.</item>
-    /// <item><c>BaseEngine.UpdateSustains</c> (<c>BaseEngine.Generic.cs:898-912</c>) — the whole
-    /// sustain in one lump, at its burst tick.</item>
+    /// <item><c>GuitarEngine.AddScore(GuitarNote)</c> — the note itself, at <c>note.Tick</c>.</item>
+    /// <item><c>BaseEngine.RebaseSustains</c> — the piece of each held sustain since it was last
+    /// paid, on every note hit and at both edges of a Star Power window.</item>
+    /// <item><c>BaseEngine.UpdateSustains</c> (and <c>HitNote</c>, for a sustain a note cuts) —
+    /// what is left of the sustain, at its burst tick.</item>
     /// </list>
-    /// Both go through <c>AddScore(int)</c> (<c>BaseEngine.Generic.cs:781-806</c>), which does
-    /// <c>CommittedScore += score * ScoreMultiplier</c>. So the whole committed score is
-    /// <c>Σ Points × Multiplier</c> over these events, doubled on the ones inside an SP window.
+    /// All go through <c>AddScore(int)</c>, which does
+    /// <c>CommittedScore += score * ScoreMultiplier</c>. So the committed score with no Star Power
+    /// is <c>Σ Points × Multiplier</c> over these events. A window doubles the ones inside it and
+    /// cuts the sustains held across its edges, which
+    /// <c>ScoreModel.SustainWindowAdjustment</c> accounts for.
     /// </remarks>
     public readonly struct ScoreEvent
     {
@@ -78,10 +81,16 @@ namespace YARG.Gameplay.SpPath
         Note = 0,
 
         /// <summary>
-        /// Awarded inside <c>UpdateSustains</c>, which runs <em>after</em> <c>CheckForNoteHit</c>
-        /// in the same engine pass (<c>YargFiveFretGuitarEngine.cs:228-229</c>). A sustain
-        /// bursting on the same tick as a note therefore uses the multiplier that note produced.
+        /// The last piece of a sustain. Awarded inside <c>UpdateSustains</c>, which runs
+        /// <em>after</em> <c>CheckForNoteHit</c> in the same engine pass. A sustain bursting on
+        /// the same tick as a note therefore uses the multiplier that note produced.
         /// </summary>
         SustainBurst = 1,
+
+        /// <summary>
+        /// A piece of a sustain paid before its burst: at a note hit while it is held, or at a
+        /// Star Power edge. See <c>ScoreModel.WalkSustain</c>.
+        /// </summary>
+        SustainRebase = 2,
     }
 }

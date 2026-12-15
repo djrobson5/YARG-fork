@@ -37,11 +37,11 @@ public class SpUnisonTests
     /// modelled, verified below against a live engine registered with an <c>EngineManager</c>.
     /// <para/>
     /// It does not replace <c>SpPathOptimizerTests.DrawnToTheFlameGuitarOptimalScore</c>
-    /// (392,750): that golden is the optimum for an engine run with <b>no</b>
+    /// (392,862): that golden is the optimum for an engine run with <b>no</b>
     /// <c>EngineManager</c>, which is what every other test in this harness drives and what the
     /// pre-unison model described. Both are exact — they are optima for two different engines.
     /// </summary>
-    public const int DrawnToTheFlameGuitarUnisonOptimalScore = 427_954;
+    public const int DrawnToTheFlameGuitarUnisonOptimalScore = 428_154;
 
     /// <summary>Unison phrases <c>EngineManager.GetUnisonPhrases</c> finds on that chart's guitar.</summary>
     public const int DrawnToTheFlameGuitarUnisonCount = 11;

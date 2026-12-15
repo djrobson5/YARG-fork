@@ -21,23 +21,27 @@ and `BackgroundVideoController` extractions, and a `PopupMenu` base class. Thirt
 in the merge commit. Gates green: Unity batchmode compile, dotnet glob check with macOS and Windows
 defines, 272 prefabs with no missing scripts, the auto-merged `Instrument Difficulty` and score card
 prefabs with no null references, the pill prefab's eight colours against the eight presets, both CRKD
-layouts resolving to `Gamepad`, ScoreSyncTests 130/130. **Blocker: SpPathTests 116/149.** The new
-YARG.Core changed sustain scoring, so `ScoreModel`/`SpScoreModel` no longer match the engine and the
-in-game Star Power path is inaccurate on this branch. What changed in the engine:
-`RebaseSustains` now pays each active sustain's segment out on the spot (ceil per sustain) instead of
-carrying raw points to the burst; `BaseEngine.UpdateMultiplier` calls it on every note hit, after the
-new multiplier is set; `ActivateStarPower` and the Star Power end call it before `IsStarPowerActive`
-flips, so a sustain straddling a window edge is split there; a sustain cut by a hit note is now paid
-(#506); and the half-bar activation time is predicted from the simulated meter (#507).
-`docs/sp-path-design.md` §1.4 ("committed once, at its burst") is therefore out of date. The model
-needs sustains as segments cut at note hits and window edges, and a window's value can no longer come
-from prefix sums of burst events alone. **Measured on the synthetic chart with Star Power off (2026-12-15):** the engine commits 30,482
-against the model's 30,092. Every note hit during a sustain pays the segment since the last cut,
-rounded up, at the multiplier after that note's combo step, and a note hit between a sustain's burst
-and its `TickEnd` (inclusive) pays the final segment a second time, because the burst pays through to
-`TickEnd` without advancing `BaseTick`. The 2,400-tick sustain at tick 5040 (125 points) pays 143, and
-each 720-tick sustain from 15360 (38 points) pays 52. That second payment looks like an upstream bug
-and is likely to change, so decide whether to mirror it before reworking the model. Not played in-game. **No downgrade path once it runs:** loading
+layouts resolving to `Gamepad`, ScoreSyncTests 130/130. **Sustain scoring is fixed locally and the Star Power model reworked (2026-12-15, SpPathTests
+150/150).** The new YARG.Core pays sustains in pieces: `RebaseSustains` pays each held sustain's piece
+since the last cut (ceil per piece) on every note hit, after the new multiplier is set, and at both
+edges of a Star Power window, before `IsStarPowerActive` flips; a sustain cut by a hit note is paid
+(#506); the half-bar activation time is predicted from the simulated meter (#507). It also has a bug:
+the burst pays through to `TickEnd` without advancing `BaseTick`, so a note hit between a sustain's
+burst and its end pays the last piece twice (the stock engine scores 31,082 on the synthetic chart with
+Star Power off, against 30,731 without the second payment). **Local fix, to be dropped when upstream
+fixes it:** `Assets/Script/Gameplay/SustainFix/` holds subclasses of the four sustain engines whose
+`RebaseSustains` skips sustains that have finished scoring; the four players and the single-whammy
+engines use them, and YARG.Core is untouched. The tripwire is
+`StockEngine_PaysFinishedSustainsTwice_AndTheFixDoesNot`, which fails once the stock engine stops
+over-paying. **Cost: replays with a guitar, bass or keys player are not verified.** YARG.Core's
+`ReplayAnalyzer` re-simulates on the stock engines and scores the same inputs higher, so the score
+screen and the History menu skip verification for those replays and show the stats recorded during
+play, the same exemption single whammy has (`SustainFix.AppliesTo`); drums-only and vocals-only
+replays are still verified. With bots and "save scores with bots", the human-only band score comes
+from that stock re-simulation and is slightly high. `ScoreModel` now walks each sustain through the
+passes that pay it and `SpScoreModel` adds `ScoreModel.SustainWindowAdjustment` for the sustains a
+window's edges cut (`docs/sp-path-design.md` §1.4, 2026-12-15 note); every pinned score was
+re-recorded. Not played in-game. **No downgrade path once it runs:** loading
 writes the v5 `bindings.json` back, which `main` and `.15` cannot read; pre-merge copies of both data
 folders are at `profiles.pre-upstream-2026-12-15.bak` and `settings.pre-upstream-2026-12-15.bak.json`
 under `dev` and `nightly`.

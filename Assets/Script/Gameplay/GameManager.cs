@@ -877,7 +877,8 @@ namespace YARG.Gameplay
                 // This will remove band multiplier and Star Power contribution from bots
                 // The simulation runs YARG.Core's stock engines, so a single-whammy human earns
                 // less Star Power here than in play and the band score comes out low; accepted
-                // (docs/sp-path-design.md, "Single whammy").
+                // (docs/sp-path-design.md, "Single whammy"). The stock engines also pay finished
+                // sustains twice (Gameplay/SustainFix), which nudges it the other way.
                 if (replayInfo == null || ReplayData == null)
                 {
                     return false;

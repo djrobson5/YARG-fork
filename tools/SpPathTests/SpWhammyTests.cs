@@ -158,10 +158,10 @@ public class SpWhammyTests
     /// confirmed each one on the engine at three update grids. A change to the model that moves
     /// one of these has to explain itself.
     /// </summary>
-    [TestCase("drawntotheflame guitar", 415_078)]
-    [TestCase("drawntotheflame bass", 518_771)]
-    [TestCase("synthetic", 58_479)]
-    [TestCase("whammy", 33_718)]
+    [TestCase("drawntotheflame guitar", 415_198)]
+    [TestCase("drawntotheflame bass", 518_855)]
+    [TestCase("synthetic", 58_362)]
+    [TestCase("whammy", 34_534)]
     public void WhammyOptimum_IsPinned(string name, int expected)
     {
         var path = SpPathOptimizer.Optimize(Load(name).Whammy);

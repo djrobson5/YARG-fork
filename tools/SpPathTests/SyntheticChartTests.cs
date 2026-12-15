@@ -5,6 +5,7 @@ using YARG.Core.Chart;
 using YARG.Core.Engine.Guitar;
 using YARG.Core.Engine.Guitar.Engines;
 using YARG.Gameplay.SpPath;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.SpPathTests;
 
@@ -22,13 +23,13 @@ namespace YARG.SpPathTests;
 public class SyntheticChartTests
 {
     /// <summary>Full combo, Star Power suppressed, Expert guitar on the synthetic chart.</summary>
-    public const int SyntheticNoSpScore = 30_692;
+    public const int SyntheticNoSpScore = 30_731;
 
     /// <summary>The optimizer's result on the synthetic chart.</summary>
-    public const int SyntheticOptimalScore = 55_204;
+    public const int SyntheticOptimalScore = 55_267;
 
     /// <summary>The stock greedy bot on the synthetic chart.</summary>
-    public const int SyntheticGreedyBotScore = 53_327;
+    public const int SyntheticGreedyBotScore = 53_245;
 
     private sealed record Fixture(
         SongChart Chart, InstrumentDifficulty<GuitarNote> Notes, SyncTrack Sync,
@@ -132,11 +133,47 @@ public class SyntheticChartTests
 
     // -------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// The reason <c>Gameplay/SustainFix</c> exists, and the tripwire for dropping it: the stock
+    /// engine pays a sustain's last piece twice when a note is hit between its burst and its end,
+    /// so on the same full-combo run it scores more than the engines the game runs.
+    /// </summary>
+    /// <remarks>
+    /// If this fails with the two scores equal after a YARG.Core update, upstream has fixed the
+    /// double payment: delete <c>Gameplay/SustainFix</c>, put the stock engines back, and take the
+    /// replay-verification exemption (<c>SustainFix.AppliesTo</c>) out with it.
+    /// </remarks>
+    [Test]
+    public void StockEngine_PaysFinishedSustainsTwice_AndTheFixDoesNot()
+    {
+        var f = Load();
+
+        var stock = new YargFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
+        stock.AllowStarPower(false);
+        BotRunner.RunToEnd(stock, f.Notes);
+
+        var fixedEngine = new SustainFixFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
+        fixedEngine.AllowStarPower(false);
+        BotRunner.RunToEnd(fixedEngine, f.Notes);
+
+        TestContext.Out.WriteLine($"stock {stock.EngineStats.TotalScore} vs fixed " +
+            $"{fixedEngine.EngineStats.TotalScore}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stock.EngineStats.NotesHit, Is.EqualTo(stock.EngineStats.TotalNotes));
+            Assert.That(fixedEngine.EngineStats.NotesHit, Is.EqualTo(fixedEngine.EngineStats.TotalNotes));
+            Assert.That(fixedEngine.EngineStats.TotalScore, Is.EqualTo(SyntheticNoSpScore));
+            Assert.That(stock.EngineStats.TotalScore, Is.GreaterThan(fixedEngine.EngineStats.TotalScore),
+                "The stock engine no longer over-pays sustains; see the remarks on this test.");
+        });
+    }
+
     [Test]
     public void ScoreModel_MatchesBotRunWithStarPowerSuppressed()
     {
         var f = Load();
-        var engine = new YargFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
+        var engine = new SustainFixFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
         engine.AllowStarPower(false);
         BotRunner.RunToEnd(engine, f.Notes);
 
@@ -197,7 +234,7 @@ public class SyntheticChartTests
 
     private static int RunNoSp(Fixture f)
     {
-        var engine = new YargFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
+        var engine = new SustainFixFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
         engine.AllowStarPower(false);
         BotRunner.RunToEnd(engine, f.Notes);
         return engine.EngineStats.TotalScore;
@@ -259,17 +296,17 @@ public class SyntheticChartTests
     }
 
     /// <summary>
-    /// §1.4's discontinuity, made into a test: a sustain is scored entirely by whether its
-    /// <em>burst</em> tick is inside the Star Power window, not by how much of it overlapped. So a
-    /// sustain whose note sits on one side of a window edge and whose burst sits on the other is
-    /// the single place a model that thinks in "overlap" instead of "burst tick" first diverges.
+    /// §1.4's window edge, made into a test: a sustain held across a Star Power window edge is
+    /// cut there, and only the pieces paid inside the window are doubled. So a sustain whose note
+    /// sits on one side of an edge and whose burst sits on the other is the place a model that
+    /// doubles whole sustains, or doubles by where the burst landed, first diverges.
     /// </summary>
     /// <remarks>
     /// The existence of such a sustain is asserted, not assumed: if a fixture edit removes it, the
     /// boundary stops being covered and this test says so instead of quietly passing.
     /// </remarks>
     [Test]
-    public void ASustainStraddlingAWindowEdge_IsScoredByItsBurstTick()
+    public void ASustainStraddlingAWindowEdge_IsCutAtTheEdge()
     {
         var f = Load();
 
@@ -310,8 +347,8 @@ public class SyntheticChartTests
         }
 
         Assert.That(found, Is.Not.Null,
-            "No sustain straddles a Star Power window edge on this fixture, so the burst-tick " +
-            "rule at the window boundary (design doc §1.4, risk 4) is no longer covered.");
+            "No sustain straddles a Star Power window edge on this fixture, so the cut at the " +
+            "window boundary (design doc §1.4, risk 4) is no longer covered.");
 
         var (bars, straddled, noteIndex, which) = found.Value;
         TestContext.Out.WriteLine($"note {noteIndex}: {which}, against {straddled}");
@@ -418,7 +455,7 @@ public class SyntheticChartTests
             path.Activations.Select(a => a.NoteIndex));
         BotRunner.RunToEnd(engine, f.Notes);
 
-        var greedy = new YargFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
+        var greedy = new SustainFixFiveFretGuitarEngine(f.Notes, f.Sync, f.Params, isBot: true);
         BotRunner.RunToEnd(greedy, f.Notes);
 
         TestContext.Out.WriteLine($"optimizer {path.ProjectedScore}, engine " +
