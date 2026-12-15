@@ -14,7 +14,7 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
-**Upstream merge 2026-12-15, on `feature/upstream-2026-12-15`, NOT ready for `main`** (upstream `dev` at
+**Upstream merge 2026-12-15, released in `.16`, NOT yet played in-game** (merged to `main` from `feature/upstream-2026-12-15`, with the InfinaKore guitar support) (upstream `dev` at
 `0dd3f350`, YARG.Core `0ddc6667`; merge commit `8c3a427d`). Brings the Overshell (#1792), custom
 characters and instruments, Party Vocals multi-mic (#1756), a v5 `bindings.json`, the `SettingsFile`
 and `BackgroundVideoController` extractions, and a `PopupMenu` base class. Thirteen conflicts, listed
