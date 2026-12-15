@@ -31,8 +31,13 @@ flips, so a sustain straddling a window edge is split there; a sustain cut by a 
 (#506); and the half-bar activation time is predicted from the simulated meter (#507).
 `docs/sp-path-design.md` §1.4 ("committed once, at its burst") is therefore out of date. The model
 needs sustains as segments cut at note hits and window edges, and a window's value can no longer come
-from prefix sums of burst events alone. Not yet checked: whether a finished sustain can be rebased
-again between its burst and `TickEnd`. Not played in-game. **No downgrade path once it runs:** loading
+from prefix sums of burst events alone. **Measured on the synthetic chart with Star Power off (2026-12-15):** the engine commits 30,482
+against the model's 30,092. Every note hit during a sustain pays the segment since the last cut,
+rounded up, at the multiplier after that note's combo step, and a note hit between a sustain's burst
+and its `TickEnd` (inclusive) pays the final segment a second time, because the burst pays through to
+`TickEnd` without advancing `BaseTick`. The 2,400-tick sustain at tick 5040 (125 points) pays 143, and
+each 720-tick sustain from 15360 (38 points) pays 52. That second payment looks like an upstream bug
+and is likely to change, so decide whether to mirror it before reworking the model. Not played in-game. **No downgrade path once it runs:** loading
 writes the v5 `bindings.json` back, which `main` and `.15` cannot read; pre-merge copies of both data
 folders are at `profiles.pre-upstream-2026-12-15.bak` and `settings.pre-upstream-2026-12-15.bak.json`
 under `dev` and `nightly`.
