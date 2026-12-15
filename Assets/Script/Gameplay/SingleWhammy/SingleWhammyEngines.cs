@@ -7,10 +7,12 @@ using YARG.Core.Engine.Guitar;
 using YARG.Core.Engine.Guitar.Engines;
 using YARG.Core.Engine.Keys;
 using YARG.Core.Engine.Keys.Engines;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.Gameplay.SingleWhammy
 {
-    // The stock engines with single whammy (SingleWhammyState) added. C# has no mixins and the
+    // The engines the game runs (the stock ones plus the fork's sustain fix, see SustainFix) with
+    // single whammy (SingleWhammyState) added. C# has no mixins and the
     // logic touches protected engine members, so each instrument repeats the same two members:
     //
     // - The constructor rebuilds the whammy timer from the real buffer. The base constructor
@@ -22,7 +24,7 @@ namespace YARG.Gameplay.SingleWhammy
     //   Max(LastTick, FirstWhammyTick) to CurrentTick, credits from the backdated tick.
     //   LastTick is read nowhere else in the pass and is put back afterwards.
 
-    public class SingleWhammyFiveFretGuitarEngine : YargFiveFretGuitarEngine
+    public class SingleWhammyFiveFretGuitarEngine : SustainFixFiveFretGuitarEngine
     {
         private SingleWhammyState _singleWhammy;
 
@@ -60,7 +62,7 @@ namespace YARG.Gameplay.SingleWhammy
         }
     }
 
-    public class SingleWhammySixFretGuitarEngine : YargSixFretGuitarEngine
+    public class SingleWhammySixFretGuitarEngine : SustainFixSixFretGuitarEngine
     {
         private SingleWhammyState _singleWhammy;
 
@@ -98,7 +100,7 @@ namespace YARG.Gameplay.SingleWhammy
         }
     }
 
-    public class SingleWhammyFiveLaneKeysEngine : YargFiveLaneKeysEngine
+    public class SingleWhammyFiveLaneKeysEngine : SustainFixFiveLaneKeysEngine
     {
         private SingleWhammyState _singleWhammy;
 
@@ -136,7 +138,7 @@ namespace YARG.Gameplay.SingleWhammy
         }
     }
 
-    public class SingleWhammyProKeysEngine : YargProKeysEngine
+    public class SingleWhammyProKeysEngine : SustainFixProKeysEngine
     {
         private SingleWhammyState _singleWhammy;
 

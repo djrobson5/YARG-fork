@@ -380,7 +380,8 @@ namespace YARG.Gameplay.SpPath
 
             return new SpWindow(noteIndex, notes[noteIndex].NoteIndex, startTick, start, release.End,
                 meterTicks, (int) (meterTicks / TicksPerQuarterSpBar), next,
-                PointsInTicks(startTick, release.Tick), release.Tick, carried);
+                PointsInTicks(startTick, release.Tick) +
+                _model.SustainWindowAdjustment(startTick, release.Tick), release.Tick, carried);
         }
 
         /// <summary>

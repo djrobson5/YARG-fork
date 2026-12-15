@@ -14,6 +14,38 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
+**Upstream merge 2026-12-15, released in `.16`, NOT yet played in-game** (merged to `main` from `feature/upstream-2026-12-15`, with the InfinaKore guitar support) (upstream `dev` at
+`0dd3f350`, YARG.Core `0ddc6667`; merge commit `8c3a427d`). Brings the Overshell (#1792), custom
+characters and instruments, Party Vocals multi-mic (#1756), a v5 `bindings.json`, the `SettingsFile`
+and `BackgroundVideoController` extractions, and a `PopupMenu` base class. Thirteen conflicts, listed
+in the merge commit. Gates green: Unity batchmode compile, dotnet glob check with macOS and Windows
+defines, 272 prefabs with no missing scripts, the auto-merged `Instrument Difficulty` and score card
+prefabs with no null references, the pill prefab's eight colours against the eight presets, both CRKD
+layouts resolving to `Gamepad`, ScoreSyncTests 130/130. **Sustain scoring is fixed locally and the Star Power model reworked (2026-12-15, SpPathTests
+150/150).** The new YARG.Core pays sustains in pieces: `RebaseSustains` pays each held sustain's piece
+since the last cut (ceil per piece) on every note hit, after the new multiplier is set, and at both
+edges of a Star Power window, before `IsStarPowerActive` flips; a sustain cut by a hit note is paid
+(#506); the half-bar activation time is predicted from the simulated meter (#507). It also has a bug:
+the burst pays through to `TickEnd` without advancing `BaseTick`, so a note hit between a sustain's
+burst and its end pays the last piece twice (the stock engine scores 31,082 on the synthetic chart with
+Star Power off, against 30,731 without the second payment). **Local fix, to be dropped when upstream
+fixes it:** `Assets/Script/Gameplay/SustainFix/` holds subclasses of the four sustain engines whose
+`RebaseSustains` skips sustains that have finished scoring; the four players and the single-whammy
+engines use them, and YARG.Core is untouched. The tripwire is
+`StockEngine_PaysFinishedSustainsTwice_AndTheFixDoesNot`, which fails once the stock engine stops
+over-paying. **Cost: replays with a guitar, bass or keys player are not verified.** YARG.Core's
+`ReplayAnalyzer` re-simulates on the stock engines and scores the same inputs higher, so the score
+screen and the History menu skip verification for those replays and show the stats recorded during
+play, the same exemption single whammy has (`SustainFix.AppliesTo`); drums-only and vocals-only
+replays are still verified. With bots and "save scores with bots", the human-only band score comes
+from that stock re-simulation and is slightly high. `ScoreModel` now walks each sustain through the
+passes that pay it and `SpScoreModel` adds `ScoreModel.SustainWindowAdjustment` for the sustains a
+window's edges cut (`docs/sp-path-design.md` §1.4, 2026-12-15 note); every pinned score was
+re-recorded. Not played in-game. **No downgrade path once it runs:** loading
+writes the v5 `bindings.json` back, which `main` and `.15` cannot read; pre-merge copies of both data
+folders are at `profiles.pre-upstream-2026-12-15.bak` and `settings.pre-upstream-2026-12-15.bak.json`
+under `dev` and `nightly`.
+
 **Upstream merge 2026-11-22, released in `.15`, verified in-game 2026-11-22** (merged to `main` from `feature/upstream-2026-11-22`) (upstream
 `dev` at `e6e28a76`, whose #1778 is the only commit dated after nightly b4380 was published; YARG.Core `1541466f`, "The Profile Rework
 (#456)"). 220 upstream commits, almost all the Profiles Rework: controller configs become

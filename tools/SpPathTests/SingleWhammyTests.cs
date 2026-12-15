@@ -10,6 +10,7 @@ using YARG.Core.Engine.Keys;
 using YARG.Core.Game;
 using YARG.Gameplay.SingleWhammy;
 using YARG.Gameplay.SpPath;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.SpPathTests;
 
@@ -67,7 +68,7 @@ public class SingleWhammyTests
     }
 
     /// <summary>The same whammy pattern on the stock engine, as a control.</summary>
-    private sealed class OneWhammyStockBot : YargFiveFretGuitarEngine
+    private sealed class OneWhammyStockBot : SustainFixFiveFretGuitarEngine
     {
         private readonly WhammyOncePerRun _whammy;
 

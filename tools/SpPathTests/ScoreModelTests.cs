@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using YARG.Core.Engine.Guitar.Engines;
 using YARG.Gameplay.SpPath;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.SpPathTests;
 
@@ -36,7 +37,7 @@ public class ScoreModelTests
         var notes = ChartFixtures.GuitarNotes(chart, isBass);
         var engineParams = ChartFixtures.GuitarParams(isBass);
 
-        var engine = new YargFiveFretGuitarEngine(notes, chart.SyncTrack, engineParams, isBot: true);
+        var engine = new SustainFixFiveFretGuitarEngine(notes, chart.SyncTrack, engineParams, isBot: true);
         engine.AllowStarPower(false);
 
         BotRunner.RunToEnd(engine, notes);
@@ -116,7 +117,7 @@ public class ScoreModelTests
     {
         var chart = ChartFixtures.LoadChart();
         var notes = ChartFixtures.GuitarNotes(chart);
-        var engine = new YargFiveFretGuitarEngine(notes, chart.SyncTrack, ChartFixtures.GuitarParams(),
+        var engine = new SustainFixFiveFretGuitarEngine(notes, chart.SyncTrack, ChartFixtures.GuitarParams(),
             isBot: true);
         engine.AllowStarPower(false);
         BotRunner.RunToEnd(engine, notes);

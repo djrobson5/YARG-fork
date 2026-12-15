@@ -52,7 +52,7 @@ namespace YARG.Helpers
 
         public static string GetControlDisplayName(string layout, string controlPath)
         {
-            if (layout is null || InputSystem.LoadLayout(layout) is null)
+            if (string.IsNullOrEmpty(controlPath) || layout is null || InputSystem.LoadLayout(layout) is null)
             {
                 return controlPath;
             }
@@ -294,7 +294,7 @@ namespace YARG.Helpers
 
         private static float? GetDefaultPressPoint(string sourceLayout, string controlPath, string controlLayout)
         {
-            if (controlLayout is LayoutStrings.MIDI_NOTE)
+            if (controlLayout is LayoutStrings.MIDI_BUTTON)
             {
                 return 1f / 127f;
             }

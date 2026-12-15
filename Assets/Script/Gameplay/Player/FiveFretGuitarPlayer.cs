@@ -14,6 +14,7 @@ using YARG.Core.Logging;
 using YARG.Core.Replays;
 using YARG.Gameplay.HUD;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.SustainFix;
 using YARG.Gameplay.SpPath;
 using YARG.Gameplay.Visuals;
 using YARG.Helpers;
@@ -224,7 +225,7 @@ namespace YARG.Gameplay.Player
         protected virtual GuitarEngine BuildEngine(GuitarEngineParameters parameters)
             => SingleWhammyParameters.IsEnabled(parameters)
                 ? new SingleWhammyFiveFretGuitarEngine(NoteTrack, SyncTrack, parameters, Player.Profile.IsBot)
-                : new YargFiveFretGuitarEngine(NoteTrack, SyncTrack, parameters, Player.Profile.IsBot);
+                : new SustainFixFiveFretGuitarEngine(NoteTrack, SyncTrack, parameters, Player.Profile.IsBot);
 
         /// <summary>
         /// Logs the phrases the model is counting on next to the ones the engine says exist, so a

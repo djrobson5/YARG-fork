@@ -112,6 +112,39 @@ the note list, computable once.** SP only ever doubles a contiguous run of it.
 
 ### 1.4 Sustain scoring — the easily-missed part
 
+> **Superseded 2026-12-15 (YARG.Core `0ddc6667`).** The rest of this section, and every number in this
+> document measured before that date, describes the engine that committed a sustain once at its burst.
+> The engine now pays a sustain in pieces, and the model follows it:
+>
+> - `RebaseSustains` pays the piece of each held sustain since it was last paid,
+>   `ceil(ticks / TicksPerSustainPoint)` per piece, through `AddScore` at the current multiplier. It
+>   runs on every note hit (from `UpdateMultiplier`, so at the multiplier after that note's combo
+>   step), on a Star Power activation and on a Star Power release, both before `IsStarPowerActive`
+>   flips. The burst then pays what is left through to `TickEnd`. A note on the sustain's own fret
+>   pays and ends it in `HitNote`, before the combo step (#506).
+> - A pass runs Star Power first (release, then activation), then hit logic, then `UpdateSustains`.
+>   So a piece ending on a window's release pass is doubled, a piece ending on its activation pass is
+>   not, and everything paid from the activation pass's hit logic up to the release is doubled.
+> - **Consequence for the DP:** a sustain is no longer all-or-nothing at a window edge. The part held
+>   inside the window is doubled and the rest is not, and the cut adds a rounding point or so.
+>   `ScoreModel.WalkSustain` walks one sustain through those passes; the no-Star-Power walk supplies
+>   the `SustainRebase` and `SustainBurst` events the prefix sums run over, and
+>   `ScoreModel.SustainWindowAdjustment(start, release)` re-walks only the sustains held across a
+>   window's two edges and returns the difference. A window's value is still a function of its
+>   activation note and meter alone, so the DP's state is unchanged and it does no pruning that the
+>   correction could upset. **The model is exact except in one case:** two windows cutting the same
+>   sustain are each corrected as if the other were not there, so the projection can be off by the
+>   rounding of one piece (a point or two times the multiplier). It needs a release and a
+>   re-activation inside a single sustain, which no fixture here contains.
+> - The stock engine pays the last piece twice when a note is hit between a sustain's burst and its
+>   end. The game does not: it runs the engines in `Assets/Script/Gameplay/SustainFix`, and the model
+>   and every test here are checked against those. See `docs/open-items.md`.
+> - Re-recorded constants: guitar greedy 376,686 and optimum 392,862; bass greedy 465,287 and optimum
+>   485,063; guitar unison optimum 428,154; full-whammy optima 415,198 (guitar), 518,855 (bass),
+>   58,362 (synthetic), 34,534 (`SyntheticChart.Whammy`); synthetic chart no Star Power 30,731, greedy
+>   53,245, optimum 55,267. The older figures in the tables below are left as the record of what was
+>   measured then.
+
 `CalculateSustainPoints` (`BaseEngine.Generic.cs:1354-1364`) accumulates raw points at
 `(scoreTick - BaseTick) / TicksPerSustainPoint`, and `RebaseSustains`
 (`:1249-1271`, triggered by every multiplier change via `BaseEngine.cs:456` and
@@ -794,7 +827,7 @@ containing the shape it was built for is worse than no fixture:
 - `SpModel_MatchesTheEngine_AcrossTheMeterChange` asserts that at least one Star Power window
   actually **overlaps the 3/4 stretch**. Without it the meter-aware drain could go untested while
   the test kept passing.
-- `ASustainStraddlingAWindowEdge_IsScoredByItsBurstTick` searches the fixture for a sustain whose
+- `ASustainStraddlingAWindowEdge_IsCutAtTheEdge` (named `…_IsScoredByItsBurstTick` until the 2026-12-15 engine change, §1.4) searches the fixture for a sustain whose
   **note is on one side of a window edge and whose burst is on the other**, asserts one exists, and
   then reproduces the containing run on the engine. This is §1.4's discontinuity — the place a model
   that thinks in "how much of the sustain overlapped SP" instead of "where did the burst land"

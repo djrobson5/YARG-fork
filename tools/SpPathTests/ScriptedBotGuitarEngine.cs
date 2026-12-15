@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using YARG.Core.Chart;
 using YARG.Core.Engine.Guitar;
 using YARG.Core.Engine.Guitar.Engines;
+using YARG.Gameplay.SustainFix;
 
 namespace YARG.SpPathTests;
 
@@ -32,7 +33,7 @@ namespace YARG.SpPathTests;
 /// Feeding <see cref="YARG.Core.Input.GameInput"/>s is not an option: <c>BaseEngine.Update</c>
 /// skips <c>ProcessInputs</c> entirely when <c>IsBot</c> (<c>BaseEngine.cs:199-202</c>).
 /// </summary>
-public class ScriptedBotGuitarEngine : YargFiveFretGuitarEngine
+public class ScriptedBotGuitarEngine : SustainFixFiveFretGuitarEngine
 {
     private readonly HashSet<int> _activationNoteIndices;
     private readonly bool _useStockPolicy;
@@ -93,6 +94,15 @@ public class ScriptedBotGuitarEngine : YargFiveFretGuitarEngine
         int NoteIndex, uint ActivationMeasureTick, uint EndMeasureTick, uint MeterAtActivation)
     {
         public uint Length => EndMeasureTick - ActivationMeasureTick;
+
+        /// <summary>Quarter tick of the pass Star Power activated on.</summary>
+        public uint ActivationTick { get; init; }
+
+        /// <summary>
+        /// Quarter tick of the pass Star Power released on, or <see cref="uint.MaxValue"/> if the
+        /// run ended with it still active. Sustains are cut at both.
+        /// </summary>
+        public uint EndTick { get; init; } = uint.MaxValue;
     }
 
     private void OnStarPowerStatusChanged(bool active)
@@ -101,14 +111,17 @@ public class ScriptedBotGuitarEngine : YargFiveFretGuitarEngine
         {
             EverActivatedStarPower = true;
             Windows.Add(new Window(NoteIndex, StarPowerTickActivationPosition,
-                StarPowerTickEndPosition, EngineStats.StarPowerTickAmount));
+                StarPowerTickEndPosition, EngineStats.StarPowerTickAmount)
+            {
+                ActivationTick = CurrentTick,
+            });
         }
         else if (Windows.Count > 0)
         {
             // The end position can be pushed out by phrases collected while active
             // (BaseEngine.cs:543-547), so re-read it at release.
             var open = Windows[^1];
-            Windows[^1] = open with { EndMeasureTick = StarPowerTickEndPosition };
+            Windows[^1] = open with { EndMeasureTick = StarPowerTickEndPosition, EndTick = CurrentTick };
         }
     }
 

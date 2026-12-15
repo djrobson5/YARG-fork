@@ -16,6 +16,7 @@ using YARG.Gameplay;
 using YARG.Gameplay.HUD;
 using YARG.Gameplay.Player;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.SustainFix;
 using YARG.Gameplay.Visuals;
 using YARG.Helpers;
 using YARG.Helpers.Extensions;
@@ -192,7 +193,7 @@ namespace YARG.Assets.Script.Gameplay.Player
 
             var engine = SingleWhammyParameters.IsEnabled(EngineParams)
                 ? new SingleWhammyFiveLaneKeysEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot)
-                : new YargFiveLaneKeysEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot);
+                : new SustainFixFiveLaneKeysEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot);
             EngineContainer = GameManager.EngineManager.Register(engine, NoteTrack, Chart, Player.RockMeterPreset);
 
             HitWindow = EngineParams.HitWindow;

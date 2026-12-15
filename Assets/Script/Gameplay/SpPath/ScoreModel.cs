@@ -11,9 +11,10 @@ namespace YARG.Gameplay.SpPath
     /// per player from the post-modifier note track.
     /// <para/>
     /// Slice 2 of <c>docs/sp-path-design.md</c>: it reproduces <c>TotalScore</c> exactly for a
-    /// perfect run with Star Power suppressed. Star Power windows (slice 3) only ever double a
-    /// contiguous run of <see cref="Events"/>, so this table is the whole substrate the optimizer
-    /// works on.
+    /// perfect run with Star Power suppressed. A Star Power window (slice 3) doubles a contiguous
+    /// run of <see cref="Events"/> and cuts the sustains held across its two edges
+    /// (<see cref="SustainWindowAdjustment"/>); those two together are the whole substrate the
+    /// optimizer works on.
     /// <para/>
     /// The constants below are duplicated from <c>BaseEngine</c>, where they are
     /// <c>protected const</c> and therefore unreadable from <c>Assets/Script</c>. The bot-run
@@ -52,15 +53,48 @@ namespace YARG.Gameplay.SpPath
         private readonly List<ScoringNote> _scoringNotes;
         private readonly List<TickSpan> _starPowerSustains;
 
-        private ScoreModel(SyncTrack syncTrack, int maxMultiplier, List<ScoreEvent> events,
-            List<ScoringNote> scoringNotes, List<TickSpan> starPowerSustains, int soloBonusTotal)
+        // Everything the sustain walk needs: the sustains in tick order, the running maximum of
+        // their end ticks (so the ones open at a tick can be found without a full scan), and the
+        // tick and fret mask of every note that takes a combo step.
+        private readonly Sustain[] _sustains;
+        private readonly uint[] _sustainMaxEnd;
+        private readonly uint[] _comboTicks;
+        private readonly int[] _comboMasks;
+        private readonly double _ticksPerSustainPoint;
+
+        private ScoreModel(SyncTrack syncTrack, int maxMultiplier, List<ScoreEvent> noteEvents,
+            List<ScoringNote> scoringNotes, List<TickSpan> starPowerSustains, int soloBonusTotal,
+            List<Sustain> sustains, uint[] comboTicks, int[] comboMasks, double ticksPerSustainPoint)
         {
             SyncTrack = syncTrack;
             MaxMultiplier = maxMultiplier;
-            _events = events;
             _scoringNotes = scoringNotes;
             _starPowerSustains = starPowerSustains;
             SoloBonusTotal = soloBonusTotal;
+            _comboTicks = comboTicks;
+            _comboMasks = comboMasks;
+            _ticksPerSustainPoint = ticksPerSustainPoint;
+
+            sustains.Sort((a, b) => a.Tick.CompareTo(b.Tick));
+            _sustains = sustains.ToArray();
+            _sustainMaxEnd = new uint[_sustains.Length];
+
+            var events = new List<ScoreEvent>(noteEvents);
+            var pieces = new List<ScoreEvent>();
+            uint maxEnd = 0;
+            for (int i = 0; i < _sustains.Length; i++)
+            {
+                pieces.Clear();
+                long baseline = WalkSustain(_sustains[i], false, 0, 0, pieces);
+                _sustains[i] = _sustains[i].WithBaseline(baseline, pieces.ToArray());
+                events.AddRange(pieces);
+
+                maxEnd = Math.Max(maxEnd, _sustains[i].TickEnd);
+                _sustainMaxEnd[i] = maxEnd;
+            }
+
+            events.Sort(CompareEvents);
+            _events = events;
 
             TicksPerQuarterSpBar = syncTrack.MeasureResolution * 2;
             TicksPerHalfSpBar = TicksPerQuarterSpBar * 2;
@@ -145,13 +179,15 @@ namespace YARG.Gameplay.SpPath
             uint sustainBurstThreshold = syncTrack.Resolution / SUSTAIN_BURST_FRACTION;
 
             var noteEvents = new List<ScoreEvent>(notes.Count);
-            var sustainEvents = new List<PendingSustain>();
+            var sustains = new List<Sustain>();
             var scoringNotes = new List<ScoringNote>(notes.Count);
             var starPowerSustains = new List<TickSpan>();
 
-            // Ticks of the notes that take a combo step, in order — used to resolve the
-            // multiplier at each sustain burst.
+            // Ticks and fret masks of the notes that take a combo step, in order — the sustain
+            // walk resolves the multiplier at every payout from these, and a note on a held
+            // sustain's fret cuts it.
             var comboTicks = new List<uint>(notes.Count);
+            var comboMasks = new List<int>(notes.Count);
 
             for (int i = 0; i < notes.Count; i++)
             {
@@ -198,42 +234,25 @@ namespace YARG.Gameplay.SpPath
                     {
                         if (child.IsSustain)
                         {
-                            AddSustain(sustainEvents, i, child, ticksPerSustainPoint, sustainBurstThreshold);
+                            AddSustain(sustains, i, child, sustainBurstThreshold);
                             AddStarPowerSustain(starPowerSustains, child);
                         }
                     }
                 }
                 else if (note.IsSustain)
                 {
-                    AddSustain(sustainEvents, i, note, ticksPerSustainPoint, sustainBurstThreshold);
+                    AddSustain(sustains, i, note, sustainBurstThreshold);
                     AddStarPowerSustain(starPowerSustains, note);
                 }
 
                 comboTicks.Add(note.Tick);
+                comboMasks.Add(note.NoteMask);
             }
-
-            var events = new List<ScoreEvent>(noteEvents.Count + sustainEvents.Count);
-            events.AddRange(noteEvents);
-
-            foreach (var pending in sustainEvents)
-            {
-                // UpdateSustains runs after CheckForNoteHit in the same engine pass
-                // (YargFiveFretGuitarEngine.cs:228-229), so every note at or before the burst tick
-                // has already incremented the combo.
-                int combo = CountAtOrBefore(comboTicks, pending.BurstTick);
-                int multiplier = MultiplierForCombo(combo, maxMultiplier);
-
-                events.Add(new ScoreEvent(pending.NoteIndex, pending.BurstTick,
-                    syncTrack.QuarterTickToMeasureTick(pending.BurstTick), pending.Points,
-                    multiplier, ScoreEventKind.SustainBurst));
-            }
-
-            events.Sort(CompareEvents);
 
             int soloBonus = CalculateFullComboSoloBonus(notes);
 
-            return new ScoreModel(syncTrack, maxMultiplier, events, scoringNotes, starPowerSustains,
-                soloBonus);
+            return new ScoreModel(syncTrack, maxMultiplier, noteEvents, scoringNotes, starPowerSustains,
+                soloBonus, sustains, comboTicks.ToArray(), comboMasks.ToArray(), ticksPerSustainPoint);
         }
 
         private static void AddStarPowerSustain(List<TickSpan> into, GuitarNote note)
@@ -262,32 +281,210 @@ namespace YARG.Gameplay.SpPath
         private static int MultiplierForCombo(int combo, int maxMultiplier) =>
             Math.Min(combo / 10 + 1, maxMultiplier);
 
-        private static void AddSustain(List<PendingSustain> into, int noteIndex, GuitarNote note,
-            double ticksPerSustainPoint, uint sustainBurstThreshold)
+        private static void AddSustain(List<Sustain> into, int noteIndex, GuitarNote note,
+            uint sustainBurstThreshold)
         {
-            // BaseEngine.Generic.cs:1354-1364 plus the rebasing at :1249-1271: rebases are
-            // score-neutral, so the whole sustain always pays
-            // ceil(TickLength / TicksPerSustainPoint), committed once.
-            int points = (int) Math.Ceiling(note.TickLength / ticksPerSustainPoint);
-            if (points <= 0)
+            if (note.TickLength == 0)
             {
                 return;
             }
 
-            // BaseEngine.Generic.cs:857-864. A sustain too short for a burst is committed as soon
-            // as CurrentTick >= note.Tick, i.e. in the same pass that hit the note.
+            // IsSustainBursted (BaseEngine.Generic.cs): a sustain too short for a burst is paid
+            // as soon as CurrentTick >= note.Tick, i.e. in the same pass that hit the note.
             uint burstTick = note.TickLength < sustainBurstThreshold
                 ? note.Tick
                 : note.TickEnd - sustainBurstThreshold;
 
-            into.Add(new PendingSustain(noteIndex, burstTick, points));
+            // YargFiveFretGuitarEngine.HitNote: the mask a later note has to overlap to cut it.
+            int mask = note.IsDisjoint ? note.DisjointMask : note.NoteMask;
+
+            into.Add(new Sustain(noteIndex, note.Tick, note.TickEnd, burstTick, mask));
+        }
+
+        /// <summary>
+        /// Walks one sustain through every engine pass that pays it, and returns what it pays.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Since YARG.Core 0ddc6667 a sustain is paid in pieces. <c>RebaseSustains</c> pays the
+        /// piece since the last cut, rounded up, and it runs on every note hit (through
+        /// <c>UpdateMultiplier</c>, after the combo step), on a Star Power activation and on a
+        /// Star Power release (both before <c>IsStarPowerActive</c> flips). The burst then pays
+        /// whatever is left through to <c>TickEnd</c>. A note on the sustain's own fret cuts it in
+        /// <c>HitNote</c>, before the combo step, and ends it.
+        /// </para>
+        /// <para>
+        /// A pass runs Star Power first (release, then activation), then hit logic, then
+        /// <c>UpdateSustains</c>, so that is the order the walk takes a tick in. Nothing pays a
+        /// sustain after its burst: the stock engine pays the last piece twice there, and the
+        /// game runs the engines in <c>Gameplay/SustainFix</c>, which do not.
+        /// </para>
+        /// </remarks>
+        /// <param name="windowed">Whether a Star Power window is open over <c>[start, release)</c>.</param>
+        /// <param name="start">Quarter tick of the pass the window activates on.</param>
+        /// <param name="release">Quarter tick of the pass the window releases on.</param>
+        /// <param name="record">If not null, receives one event per payout.</param>
+        private long WalkSustain(in Sustain sustain, bool windowed, uint start, uint release,
+            List<ScoreEvent> record)
+        {
+            long total = 0;
+            uint baseTick = sustain.Tick;
+            uint last = sustain.Tick;
+
+            // First combo note after the sustain's own, which is also the number of combo steps
+            // taken before any tick up to that note's.
+            int next = CountAtOrBefore(_comboTicks, sustain.Tick);
+
+            while (true)
+            {
+                uint tick = sustain.BurstTick;
+                if (next < _comboTicks.Length && _comboTicks[next] < tick)
+                {
+                    tick = _comboTicks[next];
+                }
+
+                if (windowed)
+                {
+                    if (start > last && start < tick) tick = start;
+                    if (release > last && release < tick) tick = release;
+                }
+
+                bool noteHere = next < _comboTicks.Length && _comboTicks[next] == tick;
+                int before = MultiplierForCombo(next, MaxMultiplier);
+                int after = MultiplierForCombo(noteHere ? next + 1 : next, MaxMultiplier);
+
+                if (windowed && tick == release && tick > baseTick)
+                {
+                    total += Pay(sustain, tick, tick - baseTick, before * 2, ScoreEventKind.SustainRebase, record);
+                    baseTick = tick;
+                }
+
+                if (windowed && tick == start && tick > baseTick)
+                {
+                    total += Pay(sustain, tick, tick - baseTick, before, ScoreEventKind.SustainRebase, record);
+                    baseTick = tick;
+                }
+
+                int starPower = windowed && start <= tick && tick < release ? 2 : 1;
+
+                if (noteHere)
+                {
+                    if ((_comboMasks[next] & sustain.Mask) != 0)
+                    {
+                        uint to = tick >= sustain.BurstTick ? sustain.TickEnd : tick;
+                        return total + Pay(sustain, tick, to - baseTick, before * starPower,
+                            ScoreEventKind.SustainRebase, record);
+                    }
+
+                    if (tick > baseTick)
+                    {
+                        total += Pay(sustain, tick, tick - baseTick, after * starPower,
+                            ScoreEventKind.SustainRebase, record);
+                        baseTick = tick;
+                    }
+
+                    next++;
+                }
+
+                if (tick == sustain.BurstTick)
+                {
+                    return total + Pay(sustain, tick, sustain.TickEnd - baseTick, after * starPower,
+                        ScoreEventKind.SustainBurst, record);
+                }
+
+                last = tick;
+            }
+        }
+
+        private long Pay(in Sustain sustain, uint tick, uint ticks, int multiplier, ScoreEventKind kind,
+            List<ScoreEvent> record)
+        {
+            int points = (int) Math.Ceiling(ticks / _ticksPerSustainPoint);
+            if (points <= 0)
+            {
+                return 0;
+            }
+
+            record?.Add(new ScoreEvent(sustain.NoteIndex, tick, SyncTrack.QuarterTickToMeasureTick(tick),
+                points, multiplier, kind));
+            return (long) points * multiplier;
+        }
+
+        /// <summary>
+        /// What a Star Power window over <c>[start, release)</c> adds on top of doubling every
+        /// event whose tick falls inside it: the correction for the sustains the window's two
+        /// edges cut. Zero when neither edge lands inside a sustain.
+        /// </summary>
+        /// <remarks>
+        /// A sustain wholly inside or wholly outside the window pays the same pieces either way,
+        /// so doubling its events by tick is exact. One that is open at an edge is cut there and
+        /// its pieces change, so it is walked again with the window and the difference from what
+        /// the event sums already credit it is returned. Each window is corrected on its own; two
+        /// windows cutting the same piece of one sustain would need a joint walk, which can only
+        /// differ while the combo multiplier is still ramping.
+        /// </remarks>
+        public long SustainWindowAdjustment(uint start, uint release)
+        {
+            if (release <= start)
+            {
+                return 0;
+            }
+
+            long adjustment = 0;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                uint edge = pass == 0 ? start : release;
+
+                // Sustains with Tick < edge <= TickEnd, found from the last one starting before it
+                int i = CountBefore(edge) - 1;
+                for (; i >= 0 && _sustainMaxEnd[i] >= edge; i--)
+                {
+                    ref readonly var sustain = ref _sustains[i];
+                    if (sustain.TickEnd < edge)
+                    {
+                        continue;
+                    }
+
+                    // Open at both edges: already corrected on the first pass
+                    if (pass == 1 && sustain.Tick < start && sustain.TickEnd >= start)
+                    {
+                        continue;
+                    }
+
+                    long credited = sustain.Baseline + sustain.BaselineIn(start, release);
+                    adjustment += WalkSustain(sustain, true, start, release, null) - credited;
+                }
+            }
+
+            return adjustment;
+        }
+
+        /// <summary>Number of sustains starting before <paramref name="tick"/>.</summary>
+        private int CountBefore(uint tick)
+        {
+            int lo = 0;
+            int hi = _sustains.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (_sustains[mid].Tick < tick)
+                {
+                    lo = mid + 1;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+
+            return lo;
         }
 
         /// <summary>Number of entries in the (ascending) list that are &lt;= <paramref name="tick"/>.</summary>
-        private static int CountAtOrBefore(List<uint> ascendingTicks, uint tick)
+        private static int CountAtOrBefore(uint[] ascendingTicks, uint tick)
         {
             int lo = 0;
-            int hi = ascendingTicks.Count;
+            int hi = ascendingTicks.Length;
             while (lo < hi)
             {
                 int mid = (lo + hi) / 2;
@@ -408,17 +605,51 @@ namespace YARG.Gameplay.SpPath
             }
         }
 
-        private readonly struct PendingSustain
+        private readonly struct Sustain
         {
             public readonly int NoteIndex;
+            public readonly uint Tick;
+            public readonly uint TickEnd;
             public readonly uint BurstTick;
-            public readonly int Points;
+            public readonly int Mask;
 
-            public PendingSustain(int noteIndex, uint burstTick, int points)
+            /// <summary>What the sustain pays with no Star Power, and the payouts that make it up.</summary>
+            public readonly long Baseline;
+            private readonly ScoreEvent[] _pieces;
+
+            public Sustain(int noteIndex, uint tick, uint tickEnd, uint burstTick, int mask)
+                : this(noteIndex, tick, tickEnd, burstTick, mask, 0, Array.Empty<ScoreEvent>())
+            {
+            }
+
+            private Sustain(int noteIndex, uint tick, uint tickEnd, uint burstTick, int mask,
+                long baseline, ScoreEvent[] pieces)
             {
                 NoteIndex = noteIndex;
+                Tick = tick;
+                TickEnd = tickEnd;
                 BurstTick = burstTick;
-                Points = points;
+                Mask = mask;
+                Baseline = baseline;
+                _pieces = pieces;
+            }
+
+            public Sustain WithBaseline(long baseline, ScoreEvent[] pieces) =>
+                new Sustain(NoteIndex, Tick, TickEnd, BurstTick, Mask, baseline, pieces);
+
+            /// <summary>The no-Star-Power value of the payouts at ticks in <c>[from, to)</c>.</summary>
+            public long BaselineIn(uint from, uint to)
+            {
+                long total = 0;
+                foreach (var piece in _pieces)
+                {
+                    if (piece.Tick >= from && piece.Tick < to)
+                    {
+                        total += piece.Value;
+                    }
+                }
+
+                return total;
             }
         }
     }

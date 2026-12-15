@@ -13,6 +13,7 @@ using YARG.Core.Input;
 using YARG.Core.Logging;
 using YARG.Core.Replays;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.SustainFix;
 using YARG.Gameplay.Visuals;
 using YARG.Helpers.Extensions;
 using YARG.Settings;
@@ -169,7 +170,7 @@ namespace YARG.Gameplay.Player
 
             var engine = SingleWhammyParameters.IsEnabled(EngineParams)
                 ? new SingleWhammyProKeysEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot)
-                : new YargProKeysEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot);
+                : new SustainFixProKeysEngine(NoteTrack, SyncTrack, EngineParams, Player.Profile.IsBot);
             EngineContainer = GameManager.EngineManager.Register(engine, NoteTrack, Chart, Player.RockMeterPreset);
 
             HitWindow = EngineParams.HitWindow;

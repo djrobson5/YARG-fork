@@ -8,13 +8,13 @@ namespace YARG.Menu
     {
         public enum ColoredPillPreset
         {
-            Default,
-            CasualEngine,
-            PrecisionEngine,
-            CustomEngine,
-            EasierModifier,
-            HarderModifier,
-            NeutralModifier,
+            White,
+            Purple,
+            Yellow,
+            SoftRed,
+            Green,
+            HarshRed,
+            Gray,
 
             // Appended rather than slotted in beside the other tints: every preset is stored as
             // its index into the colour arrays on the prefab, so inserting one would repaint the
