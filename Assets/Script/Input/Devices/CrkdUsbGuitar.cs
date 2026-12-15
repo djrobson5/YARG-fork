@@ -31,6 +31,7 @@ namespace YARG.Input.Devices
         [InputControl(name = "rightStickPress", layout = "Button", bit = 7)]
         [InputControl(name = "leftShoulder", layout = "Button", bit = 8)]
         [InputControl(name = "rightShoulder", layout = "Button", bit = 9)]
+        [InputControl(name = "systemButton", layout = "Button", bit = 10, displayName = "Home")]
         [InputControl(name = "buttonSouth", layout = "Button", bit = 12, displayName = "A")]
         [InputControl(name = "buttonEast", layout = "Button", bit = 13, displayName = "B")]
         [InputControl(name = "buttonWest", layout = "Button", bit = 14, displayName = "X")]
@@ -113,6 +114,38 @@ namespace YARG.Input.Devices
                     .WithCapability("vendorId", VENDOR_ID)
                     .WithCapability("productId", PRODUCT_ID)
                     .WithProduct("Guitar Controller")
+            );
+        }
+    }
+
+    /// <summary>
+    /// An InfinaKore guitar connected by USB on macOS.<br/>
+    /// It identifies as a wired Xbox 360 controller just as the CRKD guitar does, so it arrives through the
+    /// same driver with the same report. Its buttons follow CRKD Mode 1 as well: A/B/Y/X/LB frets (the lower
+    /// frets repeat them), d-pad strum, Back for Star Power and tilt, and left trigger for whammy.
+    /// </summary>
+#if UNITY_EDITOR
+    [UnityEditor.InitializeOnLoad]
+#endif
+    [InputControlLayout(stateType = typeof(CrkdUsbGuitarState), displayName = "InfinaKore Guitar (USB)")]
+    internal class InfinaKoreUsbGuitar : Gamepad
+    {
+        private const int VENDOR_ID = 0x045E;
+        private const int PRODUCT_ID = 0x028E;
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+#else
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.BeforeSceneLoad)]
+#endif
+        internal static void Initialize()
+        {
+            InputSystem.RegisterLayout<InfinaKoreUsbGuitar>(
+                matches: new InputDeviceMatcher()
+                    .WithInterface("HID")
+                    .WithCapability("vendorId", VENDOR_ID)
+                    .WithCapability("productId", PRODUCT_ID)
+                    .WithProduct("InfinaKore Guitar")
             );
         }
     }

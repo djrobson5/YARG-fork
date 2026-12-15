@@ -927,7 +927,8 @@ namespace YARG.Input
 #if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
         private static bool IsMacCrkdGuitar(InputDevice controller)
         {
-            return controller is Devices.CrkdBluetoothGuitar or Devices.CrkdUsbGuitar;
+            // The InfinaKore guitar reports the same buttons as CRKD Mode 1
+            return controller is Devices.CrkdBluetoothGuitar or Devices.CrkdUsbGuitar or Devices.InfinaKoreUsbGuitar;
         }
 #endif
 
