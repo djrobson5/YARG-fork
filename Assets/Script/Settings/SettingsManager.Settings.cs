@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using YARG.Gameplay.TremoloLanes;
 using YARG.Core.Audio;
 using YARG.Core.Engine;
 using YARG.Core.Logging;
@@ -755,6 +756,21 @@ namespace YARG.Settings
             /// See <c>StrumReboundFilter</c>.
             /// </remarks>
             public SliderSetting StrumReboundFilter { get; } = new(0f, 0f, 150f, step: 5f);
+
+            /// <summary>
+            /// Whether fast, evenly spaced runs of a repeated note become tremolo lanes on
+            /// charts whose author marked none.
+            /// </summary>
+            /// <remarks>
+            /// 5-fret guitar and bass. Read at song start. See <c>TremoloLaneDetector</c>.
+            /// </remarks>
+            public DropdownSetting<TremoloLaneDetection> DetectTremoloLanes { get; } =
+                new(TremoloLaneDetection.Off)
+                {
+                    TremoloLaneDetection.Off,
+                    TremoloLaneDetection.Standard,
+                    TremoloLaneDetection.LongOnly
+                };
 
             public ToggleSetting DisableDefaultBackground  { get; } = new(false);
             public ToggleSetting DisableGlobalBackgrounds  { get; } = new(false);

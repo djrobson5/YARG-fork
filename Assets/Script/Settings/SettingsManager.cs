@@ -88,6 +88,7 @@ namespace YARG.Settings
                 nameof(Settings.NoFail),
                 nameof(Settings.SingleWhammy),
                 nameof(Settings.StrumReboundFilter),
+                nameof(Settings.DetectTremoloLanes),
                 nameof(Settings.LearningGuides),
                 nameof(Settings.ReduceNoteSpeedByDifficulty),
 

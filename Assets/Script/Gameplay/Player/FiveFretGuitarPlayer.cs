@@ -15,6 +15,7 @@ using YARG.Core.Replays;
 using YARG.Gameplay.HUD;
 using YARG.Gameplay.SingleWhammy;
 using YARG.Gameplay.StrumRebound;
+using YARG.Gameplay.TremoloLanes;
 using YARG.Gameplay.SustainFix;
 using YARG.Gameplay.SpPath;
 using YARG.Gameplay.Visuals;
@@ -213,7 +214,33 @@ namespace YARG.Gameplay.Player
         protected override InstrumentDifficulty<GuitarNote> GetNotes(SongChart chart)
         {
             var track = chart.GetFiveFretTrack(Player.Profile.CurrentInstrument).Clone();
-            return track.GetDifficulty(Player.Profile.CurrentDifficulty);
+            var difficulty = track.GetDifficulty(Player.Profile.CurrentDifficulty);
+
+            // This runs before the engine exists, on the player's own copy of the track. A
+            // replay carries the setting it was recorded with; see TremoloLaneParameters
+            bool lanesEnabled;
+            if (Player.IsReplay)
+            {
+                _tremoloLaneStretch = TremoloLaneParameters.Decode(Player.EngineParameterOverride);
+                lanesEnabled = Player.EngineParameterOverride.EnableLanes;
+            }
+            else
+            {
+                _tremoloLaneStretch = (int) SettingsManager.Settings.DetectTremoloLanes.Value;
+                lanesEnabled = GetEnginePreset().EnableLanes;
+            }
+
+            if (!lanesEnabled)
+            {
+                _tremoloLaneStretch = 0;
+            }
+
+            if (_tremoloLaneStretch > 0)
+            {
+                TremoloLaneDetector.Apply(difficulty, chart.SyncTrack.Resolution, _tremoloLaneStretch);
+            }
+
+            return difficulty;
         }
 
         /// <summary>The instrument that counts as "bass" for star multiplier threshold purposes.</summary>
@@ -482,10 +509,21 @@ namespace YARG.Gameplay.Player
                 {
                     EngineParams = SingleWhammyParameters.WithSingleWhammy(EngineParams);
                 }
+
+                if (_tremoloLaneStretch > 0)
+                {
+                    // The replay stores the lane window rounded to the microsecond, so play
+                    // on the rounded value too and the replay runs on exactly what this did
+                    EngineParams = TremoloLaneParameters.Strip(
+                        TremoloLaneParameters.Encode(EngineParams, _tremoloLaneStretch));
+                }
             }
             else
             {
-                EngineParams = (GuitarEngineParameters)Player.EngineParameterOverride;
+                // The engine runs on the plain parameters; the tremolo lane code is only
+                // for the replay file
+                EngineParams = TremoloLaneParameters.Strip(
+                    (GuitarEngineParameters)Player.EngineParameterOverride);
             }
 
             FretToMostRecentTime = CreateFretToMostRecentTime();
@@ -1083,6 +1121,12 @@ namespace YARG.Gameplay.Player
 
         private readonly StrumReboundFilter _strumReboundFilter = new();
 
+        /// <summary>
+        /// The average stretch length tremolo lanes were detected with on this player's track,
+        /// or 0 if detection didn't run. Set in <see cref="GetNotes"/>.
+        /// </summary>
+        private int _tremoloLaneStretch;
+
         protected override bool InterceptInput(ref GameInput input)
         {
             // Ignore SP in practice mode
@@ -1118,7 +1162,10 @@ namespace YARG.Gameplay.Player
 
         public override (ReplayFrame Frame, ReplayStats Stats) ConstructReplayData()
         {
-            var frame = new ReplayFrame(Player.Profile, EngineParams, Engine.EngineStats, ReplayInputs.ToArray());
+            var frameParams = _tremoloLaneStretch > 0
+                ? TremoloLaneParameters.Encode(EngineParams, _tremoloLaneStretch)
+                : EngineParams;
+            var frame = new ReplayFrame(Player.Profile, frameParams, Engine.EngineStats, ReplayInputs.ToArray());
             return (frame, Engine.EngineStats.ConstructReplayStats(Player.Profile.Name, Player.IsReplay));
         }
 
