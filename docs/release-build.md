@@ -77,6 +77,18 @@ the commit it built. Pushing a matching tag works regardless of the default bran
 
 ## 2. Running a build
 
+**Release by dispatch on `main`, not by pushing a tag** (decided 2026-12-15). GitHub scopes a saved
+cache to the ref that created it, and a run can only restore caches from its own ref or from the
+default branch. A tag-triggered run therefore saves its `Library` cache under that tag, where no later
+tag can read it: `.16` and `.17` were both tag pushes and both built cold (about 20 minutes per
+platform), with game-ci warning "Library folder does not exist". A dispatch with `--ref main` saves
+the cache under `main`, so every later dispatch on `main` restores it. The first release cut this way
+is still cold. The dispatch tags the commit it built, so no tag is pushed by hand.
+
+```
+gh workflow run build-release.yml --repo djrobson5/YARG-fork --ref main -f version=v0.15.0-sectionfc.<n>
+```
+
 ### By dispatch
 
 ```powershell
