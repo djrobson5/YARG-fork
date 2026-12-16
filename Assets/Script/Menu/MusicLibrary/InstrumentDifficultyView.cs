@@ -68,6 +68,12 @@ namespace YARG.Menu.MusicLibrary
         public static float GetDisplayWidth(bool showPercent) =>
             !showPercent ? 70f : SettingsManager.Settings.ShowPercentDecimals.Value ? 150f : 130f;
 
+        /// <summary>
+        /// The pill's current width, including any growth for the section fraction. The row
+        /// sizes the pill's column from this, so the star row starts after the whole pill.
+        /// </summary>
+        public float Width => ((RectTransform) transform).sizeDelta.x;
+
         public void SetInfo(ViewType.ScoreInfo scoreInfo)
         {
             bool showDecimals = SettingsManager.Settings.ShowPercentDecimals.Value;
@@ -125,11 +131,10 @@ namespace YARG.Menu.MusicLibrary
         /// text leftwards over the icons instead.
         /// </para>
         /// <para>
-        /// The pill has no <see cref="LayoutElement"/>, and the horizontal layout group it sits
-        /// in doesn't control child widths, so the group reads this rect's <c>sizeDelta</c>
-        /// directly as its preferred width. That also means nothing marks the row dirty when the
-        /// width changes here, hence the explicit rebuild: without it the row keeps last frame's
-        /// arrangement and the pill silently overlaps the star row.
+        /// The pill sits in a column whose <see cref="LayoutElement"/> fixes the column's width,
+        /// so growing this rect alone would run the pill under the star row.
+        /// <c>SongView</c> reads <see cref="Width"/> after <see cref="SetInfo"/> and sizes the
+        /// column to match. The rebuild below covers a width change the column doesn't see.
         /// </para>
         /// </remarks>
         private void SetWidth(float baseWidth, float preferredTextWidth)

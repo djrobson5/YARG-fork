@@ -141,6 +141,12 @@ namespace YARG.Menu.MusicLibrary
             }
 
             float iconColumnWidth = isHeader ? 185f : InstrumentDifficultyView.GetDisplayWidth(showPercent);
+            if (!isHeader && scoreInfo is not null)
+            {
+                // The pill grows past the stock width when it carries a section fraction
+                iconColumnWidth = Mathf.Max(iconColumnWidth, _instrumentDifficultyView.Width);
+            }
+
             _instrumentDifficultyColumn.minWidth = iconColumnWidth;
             _instrumentDifficultyColumn.preferredWidth = iconColumnWidth;
 

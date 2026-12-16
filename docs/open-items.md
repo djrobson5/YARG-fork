@@ -14,6 +14,13 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
+**Library pill under the stars (2026-12-15, fixed on `feature/library-pill-overlap`, NOT yet
+released or seen in-game).** Upstream #1812 put the percent pill in a fixed-width column (130/150),
+so the pill's section fraction ran under the star row in `.16` and `.17`. `SongView` now sizes the
+column from `InstrumentDifficultyView.Width`. Measured in a headless editor on the row prefab: the
+pill ends at the column's edge and the stars don't move; the pill's left edge moves instead, so
+pills with and without a fraction start at different x. Not checked by eye.
+
 **Strum rebound filter (2026-12-15, released in `.17`).** The InfinaKore's
 strum bar swings back past centre on a hard strum and reports the opposite direction 20 to 70 ms
 later, either as a straight flip or after one 10 ms report of rest, so hard strums counted twice. The
