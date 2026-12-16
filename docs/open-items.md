@@ -14,8 +14,40 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
-**Library pill under the stars (2026-12-15, fixed on `feature/library-pill-overlap`, NOT yet
-released or seen in-game).** Upstream #1812 put the percent pill in a fixed-width column (130/150),
+**Tremolo lane detection (2026-12-15, released in `.18`, NOT yet seen on the highway or played
+in-game).** Lanes are charted (MIDI note 126), never detected, so pre-Rock Band 3
+charts such as Creep and Jimmy Eat World's "23" have none. Settings > Gameplay > Detect Tremolo
+Lanes (Off / Standard / Long Runs Only, default Off) marks them on the player's own copy of a
+five-fret guitar or bass track in `FiveFretGuitarPlayer.GetNotes`, by setting the same note flags
+the loader sets (`Assets/Script/Gameplay/TremoloLanes/`). Six-fret is not covered. The rule: 12 or
+more evenly spaced notes, 40 to 125 ms apart, 80% of them in same-fret stretches of two or more,
+stretches averaging 4 (Standard) or 8 (Long Runs Only); each stretch becomes its own lane. Tracks
+with any charted lane are skipped, and so are players whose engine preset has lanes off.
+- **Survey behind the numbers.** 602 charted tremolo lanes in 58 of 1,612 songs (GHRB3Main360,
+  Rock Band Blitz, RB4 DLC and the `A`, `J`, `M` library folders): spacing 50 to 143 ms, middle 80%
+  64 to 117 ms. A prototype of the rule found 93% of charted lane notes, and 81% of what it
+  detected was inside a charted lane. That prototype lacked the hammer-on, tap and sustain checks
+  the shipped rule has, so the figures are approximate. On Rock Band 1 and 2 (146 songs, no
+  markers) it touched 34 to 38 songs.
+- **Checked on the real charts through YARG's loader:** Creep guitar 25 lanes covering 489 of 881
+  notes; "23" guitar 24 lanes covering 384 of 1,499; Highway Star guitar none (its solo is a
+  two-note riff), Highway Star bass 11 lanes at Standard.
+- **Engine comparison (tests).** On the "23" passage with its forced-strum fret changes, the
+  engine with detected lanes was never worse than without, across early, late and off-pace
+  play: e.g. strumming every 150 ms, 113/128 plain against 128/128 with lanes; strumming too fast,
+  14 overstrums against 0. Bots get detected lanes too.
+- **Cost.** A detected lane forgives uneven strumming, so full combos and Section FCs get easier
+  on those songs and share leaderboard rows with runs made without it. The maximum score is
+  unchanged. Stock YARG re-simulating such a replay disagrees wherever a note was auto-hit.
+- **Replays.** The setting rides in the replay's `LaneAutohitWindow` as a few nanoseconds
+  (`TremoloLaneParameters`), so a replay plays back with the lanes it was recorded with; the
+  engine itself runs on the plain value.
+- **Limits.** The engine never auto-hits the first note of a lane, so every fret change must
+  still be hit on time, and a two-note lane only forgives its second note. Trills are not
+  detected. Practice sections, mid-song difficulty changes and rewind into a detected lane rely on
+  the stock handling for charted lanes and were not tried.
+
+**Library pill under the stars (2026-12-15, released in `.18`, NOT yet seen in-game).** Upstream #1812 put the percent pill in a fixed-width column (130/150),
 so the pill's section fraction ran under the star row in `.16` and `.17`. `SongView` now sizes the
 column from `InstrumentDifficultyView.Width`. Measured in a headless editor on the row prefab: the
 pill ends at the column's edge and the stars don't move; the pill's left edge moves instead, so

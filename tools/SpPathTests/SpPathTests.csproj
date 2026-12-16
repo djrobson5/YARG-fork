@@ -42,6 +42,7 @@
     <Compile Include="..\..\Assets\Script\Gameplay\SingleWhammy\**\*.cs" LinkBase="SingleWhammy" />
     <Compile Include="..\..\Assets\Script\Gameplay\SustainFix\**\*.cs" LinkBase="SustainFix" />
     <Compile Include="..\..\Assets\Script\Gameplay\StrumRebound\**\*.cs" LinkBase="StrumRebound" />
+    <Compile Include="..\..\Assets\Script\Gameplay\TremoloLanes\**\*.cs" LinkBase="TremoloLanes" />
   </ItemGroup>
 
 </Project>

@@ -2545,6 +2545,15 @@
                 "Name": "Strum Rebound Filter",
                 "Description": "Ignores a strum in the opposite direction that arrives within this many milliseconds of your last strum. Use it if hard strums count twice because the strum bar swings back past centre. 0 turns it off. Too high a value will drop fast alternate strumming."
             },
+            "DetectTremoloLanes": {
+                "Name": "Detect Tremolo Lanes",
+                "Description": "Adds tremolo lanes to fast, evenly strummed runs of a repeated note on charts that have none, so you can strum them at roughly the right speed instead of note for note. Standard also covers runs that change fret often; Long Runs Only sticks to long stretches on one fret. 5-fret guitar and bass. Charts with their own lanes are left alone. Takes effect on the next song.",
+                "Dropdown": {
+                    "Off": "Off",
+                    "Standard": "Standard",
+                    "LongOnly": "Long Runs Only"
+                }
+            },
             "NoteStreakFrequency": {
                 "Name": "Note Streak Frequency",
                 "Description": "Sets the frequency of note streak notifications.",
