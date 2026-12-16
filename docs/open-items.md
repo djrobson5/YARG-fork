@@ -14,7 +14,7 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
-**Strum rebound filter (2026-12-15, on `feature/strum-rebound-filter`, not released).** The InfinaKore's
+**Strum rebound filter (2026-12-15, released in `.17`).** The InfinaKore's
 strum bar swings back past centre on a hard strum and reports the opposite direction 20 to 70 ms
 later, either as a straight flip or after one 10 ms report of rest, so hard strums counted twice. The
 game's debounce is per binding and cannot catch it, and the guitar has no reachable sensitivity or
