@@ -14,6 +14,7 @@ using YARG.Core.Logging;
 using YARG.Core.Replays;
 using YARG.Gameplay.HUD;
 using YARG.Gameplay.SingleWhammy;
+using YARG.Gameplay.StrumRebound;
 using YARG.Gameplay.SustainFix;
 using YARG.Gameplay.SpPath;
 using YARG.Gameplay.Visuals;
@@ -1080,10 +1081,25 @@ namespace YARG.Gameplay.Player
             }
         }
 
+        private readonly StrumReboundFilter _strumReboundFilter = new();
+
         protected override bool InterceptInput(ref GameInput input)
         {
             // Ignore SP in practice mode
             if (input.GetAction<GuitarAction>() == GuitarAction.StarPower && GameManager.IsPractice) return true;
+
+            // Drop the opposite strum a strum bar sends when it swings back past centre. Done
+            // here so neither the engine nor the replay ever sees it.
+            var action = input.GetAction<GuitarAction>();
+            if (action is GuitarAction.StrumUp or GuitarAction.StrumDown)
+            {
+                double window = SettingsManager.Settings.StrumReboundFilter.Value / 1000.0;
+                if (_strumReboundFilter.ShouldDrop(action == GuitarAction.StrumUp, input.Button,
+                    input.Time, window))
+                {
+                    return true;
+                }
+            }
 
             return false;
         }

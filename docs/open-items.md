@@ -14,6 +14,20 @@ Feature research lives in `docs/roadmap.md`; the state of each feature is in
 merge of upstream `dev`, (3) optional updater slice 5. Both upstream merges below were verified
 in-game on `.15` by the user on 2026-11-22 ("playtest checks out"; platform not recorded).
 
+**Strum rebound filter (2026-12-15, on `feature/strum-rebound-filter`, not released).** The InfinaKore's
+strum bar swings back past centre on a hard strum and reports the opposite direction 20 to 70 ms
+later, either as a straight flip or after one 10 ms report of rest, so hard strums counted twice. The
+game's debounce is per binding and cannot catch it, and the guitar has no reachable sensitivity or
+calibration setting (the manual's calibration combination only changes mode on this firmware).
+`Gameplay/StrumRebound/StrumReboundFilter.cs`, hooked into `FiveFretGuitarPlayer.InterceptInput`,
+drops such a strum and its release before the engine and the replay see it. Setting: Gameplay >
+"Strum Rebound Filter" in ms, 0 (off) by default; 90 on this guitar. Played in the editor: 28 of 28
+rebounds dropped, and all 304 alternate strokes of a tremolo kept, the fastest 80 ms apart. The margin
+is narrow: rebounds after one report of rest came within 60 ms, real strokes of that shape from 80 ms,
+and the cut is a fixed 70 ms. **Not covered: menus**, where a rebound still moves the cursor back; and
+the installed release build has the strum debounce set to max, which should go back to 5 once this
+ships.
+
 **Upstream merge 2026-12-15, released in `.16`, NOT yet played in-game** (merged to `main` from `feature/upstream-2026-12-15`, with the InfinaKore guitar support) (upstream `dev` at
 `0dd3f350`, YARG.Core `0ddc6667`; merge commit `8c3a427d`). Brings the Overshell (#1792), custom
 characters and instruments, Party Vocals multi-mic (#1756), a v5 `bindings.json`, the `SettingsFile`

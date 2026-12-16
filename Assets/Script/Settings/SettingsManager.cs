@@ -87,6 +87,7 @@ namespace YARG.Settings
                 nameof(Settings.RewindLeadIn),
                 nameof(Settings.NoFail),
                 nameof(Settings.SingleWhammy),
+                nameof(Settings.StrumReboundFilter),
                 nameof(Settings.LearningGuides),
                 nameof(Settings.ReduceNoteSpeedByDifficulty),
 

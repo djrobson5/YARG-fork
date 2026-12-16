@@ -746,6 +746,16 @@ namespace YARG.Settings
             /// </remarks>
             public ToggleSetting SingleWhammy { get; } = new(false);
 
+            /// <summary>
+            /// How long after a strum an opposite-direction strum is treated as the strum bar
+            /// rebounding and ignored, in milliseconds. Zero is off.
+            /// </summary>
+            /// <remarks>
+            /// 5- and 6-fret guitar and bass. Read on every strum, so it takes effect at once.
+            /// See <c>StrumReboundFilter</c>.
+            /// </remarks>
+            public SliderSetting StrumReboundFilter { get; } = new(0f, 0f, 150f, step: 5f);
+
             public ToggleSetting DisableDefaultBackground  { get; } = new(false);
             public ToggleSetting DisableGlobalBackgrounds  { get; } = new(false);
             public ToggleSetting DisablePerSongBackgrounds { get; } = new(false);
