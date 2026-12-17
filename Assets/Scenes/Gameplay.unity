@@ -4254,6 +4254,7 @@ GameObject:
   - component: {fileID: 626807278}
   - component: {fileID: 626807281}
   - component: {fileID: 626807279}
+  - component: {fileID: 626807282}
   m_Layer: 5
   m_Name: Vocal Track
   m_TagString: Untagged
@@ -4282,6 +4283,26 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -43}
   m_SizeDelta: {x: 0, y: 240}
   m_Pivot: {x: 0.5, y: 1.0000001}
+--- !u!114 &626807282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 626807277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c69184c4c94e07a1c1a5403823ba9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _draggableElementName: vocalTrack
+  _horizontal: 0
+  _vertical: 1
+  _allowScaling: 0
+  _onEditModeChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  _draggingDisplayPrefab: {fileID: 8670888432685319550, guid: d9f80531f3f74e94083d15499b97d33c, type: 3}
 --- !u!114 &626807279
 MonoBehaviour:
   m_ObjectHideFlags: 0

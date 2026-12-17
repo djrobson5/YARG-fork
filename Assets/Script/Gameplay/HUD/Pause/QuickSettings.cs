@@ -63,7 +63,7 @@ namespace YARG.Gameplay.HUD
             _noFailText.text = Localize.Key("Menu.Pause.QuickSettings.NoFail", SettingsManager.Settings.NoFail.Value != NoFailMode.Off ? "Disable" : "Enable");
             _venuePostProcessingText.text = Localize.Key("Menu.Pause.QuickSettings.VenuePP", SettingsManager.Settings.VenuePostProcessing.Value ? "Disable" : "Enable");
 
-            _editHudButton.gameObject.SetActive(GameManager.Players.Count <= 1);
+            _editHudButton.gameObject.SetActive(DraggableHudManager.IsEditSupported(GameManager));
         }
 
         protected override void OnEnable()

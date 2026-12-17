@@ -83,7 +83,7 @@ namespace YARG.Gameplay.HUD
 
         protected override void OnSongStarted()
         {
-            if (GameManager.Players.Count > 1)
+            if (!DraggableHudManager.IsEditSupported(GameManager))
             {
                 enabled = false;
                 return;

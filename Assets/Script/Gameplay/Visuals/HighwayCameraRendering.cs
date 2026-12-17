@@ -296,7 +296,8 @@ namespace YARG.Gameplay.Visuals
 
         public void SetHorizontalOffsetPx(float horizontalOffsetPx)
         {
-            if (_cameras.Count != 1)
+            // The vocal track's camera doesn't count: it never takes the offset
+            if (HighwayCount() != 1)
             {
                 return;
             }

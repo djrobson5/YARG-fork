@@ -179,6 +179,7 @@ namespace YARG.Gameplay.Player
         private readonly List<VocalsPlayer> _vocalPlayers = new();
 
         private RectTransform _vocalsImage;
+        private float _vocalsImageDefaultY;
 
         private float _currentTrackTop;
         private Material _starpowerMaterial;
@@ -329,6 +330,7 @@ namespace YARG.Gameplay.Player
         public void InitializeCamera(RectTransform vocalsImage)
         {
             _vocalsImage = vocalsImage;
+            _vocalsImageDefaultY = vocalsImage.anchoredPosition.y;
 
             // Reset the Rect to full screen. HighwayCameraRendering applies the vocal layout
             // through the orthographic projection matrix.
@@ -356,6 +358,10 @@ namespace YARG.Gameplay.Player
             float xPos = (1.0f - widthNormalized) / 2.0f;
             var statsHeightNormalized = StatsManager.Instance.GetComponent<RectTransform>().ToScreenSpace().height / Screen.height;
             float yPos = 1.0f - heightNormalized - statsHeightNormalized;
+
+            // Follow the image when it has been dragged in HUD edit mode
+            float draggedPixels = (_vocalsImage.anchoredPosition.y - _vocalsImageDefaultY) * _vocalsImage.lossyScale.y;
+            yPos += draggedPixels / Screen.height;
 
             return new Rect(xPos, yPos, widthNormalized, heightNormalized);
         }
