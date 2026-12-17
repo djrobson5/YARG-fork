@@ -1,5 +1,8 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+using YARG.Core;
+using YARG.Core.Chart;
 using YARG.Gameplay.Player;
 using YARG.Gameplay.Visuals;
 
@@ -23,6 +26,8 @@ namespace YARG.Gameplay.HUD
 
         private readonly List<TrackView> _trackViews = new();
 
+        private DraggableHudElement _vocalDraggable;
+
         public TrackView CreateTrackView()
         {
             // Create a track view
@@ -34,6 +39,37 @@ namespace YARG.Gameplay.HUD
 
         protected override void GameplayAwake()
         {
+            _vocalDraggable = _vocalImage.GetComponent<DraggableHudElement>();
+            if (_vocalDraggable != null)
+            {
+                _vocalDraggable.PositionChanged += OnVocalDraggablePositionChanged;
+            }
+        }
+
+        protected override void OnChartLoaded(SongChart chart)
+        {
+            if (_vocalDraggable == null)
+            {
+                return;
+            }
+
+            // Without a singer there is no vocal track to move, so take its (empty) area
+            // out of HUD editing
+            bool hasVocals = GameManager.YargPlayers
+                .Any(player => !player.SittingOut &&
+                    player.Profile.GameMode is GameMode.Vocals or GameMode.PartyVocals);
+            if (!hasVocals)
+            {
+                _vocalDraggable.PositionChanged -= OnVocalDraggablePositionChanged;
+                Destroy(_vocalDraggable);
+                _vocalDraggable = null;
+            }
+        }
+
+        private void OnVocalDraggablePositionChanged(Vector2 position)
+        {
+            // The vocal track's on-screen rect is baked into its projection matrix
+            _highwayCameraRendering.UpdateCameraProjectionMatrices();
         }
 
         public void CreateVocalTrackView(int highwayIndex)
@@ -56,6 +92,10 @@ namespace YARG.Gameplay.HUD
 
         protected override void GameplayDestroy()
         {
+            if (_vocalDraggable != null)
+            {
+                _vocalDraggable.PositionChanged -= OnVocalDraggablePositionChanged;
+            }
         }
     }
 }

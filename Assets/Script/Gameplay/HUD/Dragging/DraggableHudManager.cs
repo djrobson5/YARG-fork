@@ -3,10 +3,12 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using YARG.Core.Input;
+using YARG.Gameplay.Player;
 using YARG.Helpers.Extensions;
 using YARG.Menu.Data;
 using YARG.Menu.Navigation;
 using YARG.Menu.Persistent;
+using YARG.Player;
 using YARG.Settings;
 
 namespace YARG.Gameplay.HUD
@@ -35,6 +37,12 @@ namespace YARG.Gameplay.HUD
             {
                 profileName = "Practice";
             }
+            else if (PlayerContainer.Players.Count(p => !p.SittingOut) > 1)
+            {
+                // A highway player with singers lays out differently from solo play (the vocal
+                // track takes the top of the screen), so it gets its own saved positions.
+                profileName = "NormalWithVocals";
+            }
             else
             {
                 profileName = "Normal";
@@ -51,6 +59,15 @@ namespace YARG.Gameplay.HUD
                 PositionProfile = new HUDPositionProfile();
                 SettingsManager.Settings.HUDPositionProfiles[profileName] = PositionProfile;
             }
+        }
+
+        /// <summary>
+        /// HUD editing needs a single highway, because every highway's elements share one saved
+        /// position. Singers don't add a highway, so one highway player plus vocals is fine.
+        /// </summary>
+        public static bool IsEditSupported(GameManager gameManager)
+        {
+            return gameManager.Players.Count(p => p is TrackPlayer) <= 1;
         }
 
         private void Start()
