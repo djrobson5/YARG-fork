@@ -4,8 +4,6 @@ namespace YARG.Gameplay.Visuals
 {
     public class StrikelineAnimator : MonoBehaviour
     {
-        private Animator    _animator;
-
         [SerializeField]
         private ParticleSystem _leftParticles;
         [SerializeField]
@@ -16,8 +14,6 @@ namespace YARG.Gameplay.Visuals
 
         private void Start()
         {
-            _animator = GetComponent<Animator>();
-
             // Set up wildcard color
             var rainbowGradient1 = new Gradient();
             rainbowGradient1.SetKeys(new[] { new GradientColorKey(Color.purple, 0f), new GradientColorKey(Color.greenYellow, 1f) },
@@ -32,14 +28,13 @@ namespace YARG.Gameplay.Visuals
 
         public void SetSustaining(bool sustaining)
         {
-            if (_animator == null)
+            if (_leftParticles == null || _rightParticles == null)
             {
                 return;
             }
 
-            var animation = sustaining ? "Sustaining" : "Idle";
-            _animator.Play(animation);
-
+            // Fork: only the particles show a held full-width note. Upstream also plays the
+            // animator's "Sustaining" state here, which shakes the combo meter and SP bar.
             if (sustaining)
             {
                 _leftParticles.Play();

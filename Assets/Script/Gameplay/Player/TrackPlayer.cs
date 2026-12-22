@@ -1179,7 +1179,9 @@ namespace YARG.Gameplay.Player
 
             FinishInitialization();
 
-            SongLength = (float) chart.GetEndTime();
+            // Fork: the song's own end, so the track stays up until the audio is done. Upstream
+            // uses chart.GetEndTime(), which lowers it as soon as the last note or lyric ends.
+            SongLength = (float) GameManager.SongLength;
 
             _autoCalibrator = new AutoCalibrator(GameManager);
         }
